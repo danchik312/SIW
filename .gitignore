@@ -33,3 +33,13 @@ Thumbs.db
 hs_err_pid*
 replay_pid*
 
+/db/
+*.mv.db
+*.lock.db
+
+
+.idea/
+*.iml
+
+
+*.class

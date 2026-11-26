@@ -4,6 +4,33 @@ import java.util.NoSuchElementException;
 
 public class Main {
     public static void main(String[] args) {
+
+
+        try {
+            Database.createTable();
+
+            ApartmentDAO apartmentDAO = new ApartmentDAO();
+
+            apartmentDAO.seedData();
+
+            System.out.println("\nBefore CRUD");
+            apartmentDAO.showApartments();
+
+            System.out.println("\nUpdated");
+            apartmentDAO.updateRent(1, 28000);
+
+            System.out.println("\nDelete");
+            apartmentDAO.deleteApartment(5);
+
+            System.out.println("\nAfter CRUD");
+            apartmentDAO.showApartments();
+            apartmentDAO.showStatistics();
+
+        } catch (java.sql.SQLException e) {
+            e.printStackTrace();
+        }
+
+
         BuildingService service = new BuildingService();
 
 
