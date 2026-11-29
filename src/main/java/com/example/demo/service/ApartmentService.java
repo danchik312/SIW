@@ -1,64 +1,104 @@
 package com.example.demo.service;
 
 import com.example.demo.model.Apartment;
+import org.springframework.jdbc.core.BeanPropertyRowMapper;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Service
 public class ApartmentService {
 
-    private final List<Apartment> apartments =
-            new ArrayList<>();
+    private final JdbcTemplate jdbcTemplate;
 
-    public ApartmentService() {
-        apartments.add(new Apartment(
-                1, "B001", 101, 1, 45.5, 25000, true));
-
-        apartments.add(new Apartment(
-                2, "B001", 102, 1, 60, 32000, false));
-
-        apartments.add(new Apartment(
-                3, "B002", 201, 2, 75.5, 40000, true));
+    public ApartmentService(JdbcTemplate jdbcTemplate) {
+        this.jdbcTemplate = jdbcTemplate;
     }
+
+    private static final String SELECT_SQL =
+            "SELECT ID, BUILDING_ID, APARTMENT_NUMBER, " +
+                    "FLOOR, AREA, MONTHLY_RENT, " +
+                    "IS_OCCUPIED AS OCCUPIED FROM APARTMENTS";
+
 
     public List<Apartment> getAllApartments() {
-        return apartments;
+        return jdbcTemplate.query(
+                SELECT_SQL + " ORDER BY ID",
+                new BeanPropertyRowMapper<>(Apartment.class)
+        );
     }
+
 
     public Apartment getApartmentById(int id) {
-        for (Apartment apartment : apartments) {
-            if (apartment.getId() == id) {
-                return apartment;
-            }
+
+        List<Apartment> apartments = jdbcTemplate.query(
+                SELECT_SQL + " WHERE ID = ?",
+                new BeanPropertyRowMapper<>(Apartment.class),
+                id
+        );
+
+        if (apartments.isEmpty()) {
+            return null;
         }
-        return null;
+
+        return apartments.get(0);
     }
+
 
     public void addApartment(Apartment apartment) {
-        apartments.add(apartment);
+
+        String sql = """
+                INSERT INTO APARTMENTS
+                (ID, BUILDING_ID, APARTMENT_NUMBER,
+                FLOOR, AREA, MONTHLY_RENT, IS_OCCUPIED)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """;
+
+        jdbcTemplate.update(sql,
+                apartment.getId(),
+                apartment.getBuildingId(),
+                apartment.getApartmentNumber(),
+                apartment.getFloor(),
+                apartment.getArea(),
+                apartment.getMonthlyRent(),
+                apartment.isOccupied()
+        );
     }
 
+
     public boolean updateApartment(int id, Apartment apartment) {
-        Apartment existing = getApartmentById(id);
 
-        if (existing == null) {
-            return false;
-        }
+        String sql = """
+                UPDATE APARTMENTS SET
+                BUILDING_ID = ?,
+                APARTMENT_NUMBER = ?,
+                FLOOR = ?,
+                AREA = ?,
+                MONTHLY_RENT = ?,
+                IS_OCCUPIED = ?
+                WHERE ID = ?
+                """;
 
-        existing.setBuildingId(apartment.getBuildingId());
-        existing.setApartmentNumber(apartment.getApartmentNumber());
-        existing.setFloor(apartment.getFloor());
-        existing.setArea(apartment.getArea());
-        existing.setMonthlyRent(apartment.getMonthlyRent());
-        existing.setOccupied(apartment.isOccupied());
+        int rows = jdbcTemplate.update(sql,
+                apartment.getBuildingId(),
+                apartment.getApartmentNumber(),
+                apartment.getFloor(),
+                apartment.getArea(),
+                apartment.getMonthlyRent(),
+                apartment.isOccupied(),
+                id
+        );
 
-        return true;
+        return rows > 0;
     }
 
     public boolean deleteApartment(int id) {
-        return apartments.removeIf(
-                apartment -> apartment.getId() == id);
+
+        String sql = "DELETE FROM APARTMENTS WHERE ID = ?";
+
+        int rows = jdbcTemplate.update(sql, id);
+
+        return rows > 0;
     }
 }
